@@ -54,6 +54,8 @@ volatile uint8_t rtc_hour = 0;
 volatile uint8_t rtc_minute = 0;
 volatile uint8_t rtc_second = 0;
 volatile uint8_t rtc_ok = 0;
+volatile uint8_t rtc_raw[3] = {0};
+volatile uint8_t rtc_default_applied = 0;
 volatile uint32_t rtc_read_count = 0, rtc_error = 0;
 volatile uint32_t rtc_scl_high = 0, rtc_sda_high = 0;
 
@@ -206,6 +208,9 @@ static HAL_StatusTypeDef DS3231_ReadTime(uint8_t *hour,
         return HAL_ERROR;
     }
 
+    rtc_raw[0] = data[0];
+    rtc_raw[1] = data[1];
+    rtc_raw[2] = data[2];
     s = BCD_To_Dec(data[0] & 0x7FU);
     m = BCD_To_Dec(data[1] & 0x7FU);
 
@@ -429,6 +434,16 @@ bright = 500;
 Apply();
 env_status = Env_Init(&hi2c1);
 adc_cal_ok =(HAL_ADCEx_Calibration_Start(&hadc1) == HAL_OK);
+/* Recover invalid clock contents only; leave valid time unchanged. */
+{
+    uint8_t initial_h, initial_m, initial_s;
+    if (DS3231_ReadTime(&initial_h, &initial_m, &initial_s) != HAL_OK &&
+        HAL_I2C_GetError(&hi2c2) == HAL_I2C_ERROR_NONE)
+    {
+        if (DS3231_SetTime(12, 0, 0) == HAL_OK)
+            rtc_default_applied = 1;
+    }
+}
   
   /* USER CODE END 2 */
 
