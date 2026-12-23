@@ -1,0 +1,24 @@
+# Keil / MDK 编译产物
+*.axf
+*.hex
+*.map
+*.lst
+MDK-ARM/dasklamp/Objects/
+MDK-ARM/dasklamp/Listings/
+
+# Keil 用户配置与临时文件
+*.uvguix.*
+
+# VS Code / Code Runner 临时文件
+tempCodeRunnerFile.exe
+
+# 源码备份文件
+*.bak
+*.bak[0-9]
+*.before_*
+*.diag*_bak
+*.swi2c_bak
+backup_before_*/
+
+# 防止再次误提交嵌套 Git 元数据
+Core/.git/

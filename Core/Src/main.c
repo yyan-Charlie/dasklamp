@@ -495,7 +495,6 @@ HAL_UART_Receive_IT(&huart1, &voice_rx, 1);
     }
 
 	
-	}
 		
  
   /* USER CODE END 3 */

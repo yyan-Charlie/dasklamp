@@ -57,11 +57,12 @@ static uint8_t dht_read(uint8_t data[5])
     if (!wait_end(0)) goto done; /* Response low, about 80us. */
     if (!wait_end(1)) goto done; /* Response high, about 80us. */
     for (i = 0; i < 40; ++i) {
-        if (!wait_end(0)) goto done;
-        start = DWT->CYCCNT;
+        if (!wait_end(0)) goto done;//goto done退出读取
+        start = DWT->CYCCNT;//记录高电平的开始时间
         if (!wait_end(1)) goto done;
-        data[i / 8] <<= 1;
-        if (elapsed_us(start) > 45U) data[i / 8] |= 1U;
+        data[i / 8] <<= 1;//左移动
+        if (elapsed_us(start) > 45U)//计算高电平持续时间 
+          data[i / 8] |= 1U;//拼接二进制数据
     }
     ok = ((uint8_t)(data[0]+data[1]+data[2]+data[3]) == data[4]);
 done:
@@ -254,9 +255,9 @@ HAL_StatusTypeDef Env_Init(I2C_HandleTypeDef *bus)
     ready = 1;
     return HAL_OK;
 }
-void Env_Task(void)
+void Env_Task(void)//显示温湿度
 {
-    uint8_t data[5];
+    uint8_t data[5];//存放 DHT11 原始数据的数组
     char text[22];
     if (!ready || (uint32_t)(HAL_GetTick()-last_read) < 2000U) return;
     env_dht_ok = dht_read(data);
