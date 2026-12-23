@@ -415,6 +415,32 @@ void VoiceTask(void)
         mode = 0;//同步
         Apply();
     }
+    else if (cmd == 0x05)//灯颜色声控
+   {
+    on = 1;
+    warm = 0;
+
+    if (bright == 0)
+    {
+        bright = 500;
+    }
+
+    mode = 1;
+    Apply();
+    }
+   else if (cmd == 0x06)
+   {
+    on = 1;
+    warm = 1;
+
+    if (bright == 0)
+    {
+        bright = 500;
+    }
+
+    mode = 1;
+    Apply();
+   }
 }
 /* USER CODE END 0 */
 
