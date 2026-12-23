@@ -3,8 +3,17 @@
 *.hex
 *.map
 *.lst
-MDK-ARM/dasklamp/Objects/
-MDK-ARM/dasklamp/Listings/
+*.o
+*.crf
+*.d
+*.dep
+*.lnp
+*.sct
+*.iex
+*.htm
+*.build_log.htm
+*.log
+MDK-ARM/dasklamp/
 
 # Keil 用户配置与临时文件
 *.uvguix.*
@@ -19,6 +28,7 @@ tempCodeRunnerFile.exe
 *.diag*_bak
 *.swi2c_bak
 backup_before_*/
+backup_*/
 
 # 防止再次误提交嵌套 Git 元数据
 Core/.git/
