@@ -441,6 +441,58 @@ void VoiceTask(void)
     mode = 1;
     Apply();
    }
+   else if (cmd == 0x03)
+   {
+    if (bright < 200)
+    {
+        bright = 200;
+    }
+    else if (bright < 400)
+    {
+        bright = 400;
+    }
+    else if (bright < 600)
+    {
+        bright = 600;
+    }
+    else if (bright < 800)
+    {
+        bright = 800;
+    }
+    else
+    {
+        bright = 1000;
+    }
+
+    on = 1;
+    mode = 2;
+    step = bright / 200;
+    Apply();
+   }
+    else if (cmd == 0x04)
+    {
+    if (bright > 800)
+    {
+        bright = 800;
+    }
+    else if (bright > 600)
+    {
+        bright = 600;
+    }
+    else if (bright > 400)
+    {
+        bright = 400;
+    }
+    else
+    {
+        bright = 200;
+    }
+
+    on = 1;
+    mode = 2;
+    step = bright / 200;
+    Apply();
+   }
 }
 /* USER CODE END 0 */
 
