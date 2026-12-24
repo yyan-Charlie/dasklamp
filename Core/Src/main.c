@@ -264,106 +264,100 @@ void ClockTask(void)
         rtc_error = HAL_I2C_GetError(&hi2c2);
     }
 }
-static uint8_t Knob_Read(uint16_t *value)
+static uint8_t Knob_Read(uint16_t *value)//读取旋钮 返回两个结果
 {
-    uint32_t sum = 0;
+    uint32_t sum = 0;//四次结果 取平均值
     uint8_t i;
 
     for (i = 0; i < 4; i++)
     {
-        if (HAL_ADC_Start(&hadc1) != HAL_OK)
-            return 0;
+        if (HAL_ADC_Start(&hadc1) != HAL_OK)//启动ADC
+            return 0;//启动失败退出
 
-        if (HAL_ADC_PollForConversion(&hadc1, 10) != HAL_OK)
+        if (HAL_ADC_PollForConversion(&hadc1, 10) != HAL_OK)//等待ADC转换
         {
-            HAL_ADC_Stop(&hadc1);
+            HAL_ADC_Stop(&hadc1);//超时停止ADC 退出读取
             return 0;
         }
 
-        sum += HAL_ADC_GetValue(&hadc1);
+        sum += HAL_ADC_GetValue(&hadc1);//读取ADC转换得到的数字总和
         HAL_ADC_Stop(&hadc1);
     }
 
-    *value = (uint16_t)(sum / 4U);
-    return 1;
+    *value = (uint16_t)(sum / 4U);//测量结果
+    return 1;//读取成功
 }
 void TimeAdjustTask(void)
 {
-    static uint8_t last_time_key = 1;
+    static uint8_t last_time_key = 1;//按键松开
     uint8_t now;
     uint16_t adc;
 
     now = (uint8_t)HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_5);
 
-    if (now != last_time_key)
+    if (now != last_time_key)//按键状态变化
     {
-        HAL_Delay(20);
+        HAL_Delay(20);//消抖
         now = (uint8_t)HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_5);
 
         if (now != last_time_key)
         {
             last_time_key = now;
 
-            if (now == 0)
+            if (now == 0)//按键按下
             {
-                if (time_set == 0)
+                if (time_set == 0)//正常显示
                 {
-                    if (rtc_ok)
+                    if (rtc_ok=1)//时钟模块读取成功
                     {
                         edit_hour = rtc_hour;
                         edit_minute = rtc_minute;
                         time_save_ok = 0;
-                        time_set = 1;
+                        time_set = 1;//设置小时
                     }
                 }
                 else if (time_set == 1)
                 {
-                    time_set = 2;
+                    time_set = 2;//设置分钟
                 }
                 else
                 {
-                    if (DS3231_SetTime(edit_hour,
-                                       edit_minute,
-                                       0) == HAL_OK)
+                    if (DS3231_SetTime(edit_hour, edit_minute,0) == HAL_OK)//转换后数据写入时钟模块
                     {
                         time_save_ok = 1;
                         time_set = 0;
 
                         rtc_hour = edit_hour;
-                        rtc_minute = edit_minute;
+                        rtc_minute = edit_minute;//同步到正式时间
                         rtc_second = 0;
 
-                        Env_ShowTime(edit_hour,
-                                     edit_minute,
-                                     0);
+                        Env_ShowTime(edit_hour,edit_minute,0);//显示
                     }
                     else
                     {
-                        time_save_ok = 0;
+                        time_save_ok = 0;//写入失败 不保存
                     }
                 }
 
-                if (time_set != 0)
+                if (time_set != 0)//不处于显示模式
                 {
-                    Env_ShowEditTime(time_set,
-                                     edit_hour,
-                                     edit_minute);
+                    Env_ShowEditTime(time_set,edit_hour,edit_minute);//设置时间界面
                 }
             }
         }
     }
 
-    if (time_set == 0)
+    if (time_set == 0)//处于正常显示 直接退出
         return;
 
-    if ((uint32_t)(HAL_GetTick() - knob_tick) < 50U)
+    if ((uint32_t)(HAL_GetTick() - knob_tick) < 50U)//限制旋钮读取频率
         return;
 
     knob_tick = HAL_GetTick();
 
-    if (!Knob_Read(&adc))
+    if (Knob_Read(&adc)==0)//读取旋钮
     {
-        knob_ok = 0;
+        knob_ok = 0;//读取失败
         return;
     }
 
@@ -372,16 +366,14 @@ void TimeAdjustTask(void)
 
     if (time_set == 1)
     {
-        edit_hour = (uint8_t)((uint32_t)adc * 24U / 4096U);
+        edit_hour = (uint8_t)((uint32_t)adc * 24U / 4096U);//ADC 读数转换成小时
     }
     else
     {
-        edit_minute = (uint8_t)((uint32_t)adc * 60U / 4096U);
+        edit_minute = (uint8_t)((uint32_t)adc * 60U / 4096U);//分钟
     }
 
-    Env_ShowEditTime(time_set,
-                     edit_hour,
-                     edit_minute);
+    Env_ShowEditTime(time_set,edit_hour,edit_minute);//时间设置界面
 }
 
 void VoiceTask(void)
@@ -539,8 +531,7 @@ warm = 0;
 bright = 500;
 Apply();
 env_status = Env_Init(&hi2c1);
-adc_cal_ok =(HAL_ADCEx_Calibration_Start(&hadc1) == HAL_OK);
-/* Recover invalid clock contents only; leave valid time unchanged. */
+adc_cal_ok =(HAL_ADCEx_Calibration_Start(&hadc1) == HAL_OK); //ADC校准
 {
     uint8_t initial_h, initial_m, initial_s;
     if (DS3231_ReadTime(&initial_h, &initial_m, &initial_s) != HAL_OK &&
