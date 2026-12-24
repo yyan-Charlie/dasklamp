@@ -19,12 +19,12 @@ static HAL_StatusTypeDef oled_failure(void)
     return HAL_ERROR;
 }
 
-static void delay_us(uint32_t us)
+static void delay_us(uint32_t us)//等待指定的微秒数
 {
-    uint32_t start = DWT->CYCCNT;
-    while ((uint32_t)(DWT->CYCCNT - start) < us * cycles_us) {}
+    uint32_t start = DWT->CYCCNT;//记录当下时间
+    while ((uint32_t)(DWT->CYCCNT - start) < us * cycles_us) {}//经过时间小于指定等待时间循环继续
 }
-static uint32_t elapsed_us(uint32_t start)
+static uint32_t elapsed_us(uint32_t start)//计时函数 从start起经过时间
 {
     return (uint32_t)(DWT->CYCCNT - start) / cycles_us;
 }
@@ -39,7 +39,7 @@ static uint8_t wait_end(uint8_t level)
     while (pin_level() == level) {
         if (elapsed_us(start) >= 120U) return 0;
     }
-    return 1;
+    return 1;//电平变化
 }
 static uint8_t dht_read(uint8_t data[5])
 {
@@ -49,24 +49,24 @@ static uint8_t dht_read(uint8_t data[5])
     /* PA8 stays open drain. SET releases it; external pull-up raises it. */
     HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
     HAL_Delay(20);
-    irq = __get_PRIMASK();
-    __disable_irq();
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
+    irq = __get_PRIMASK();//读取当前的中断屏蔽状态
+    __disable_irq();//暂时屏蔽普通中断 使dht正常记录高电平持续时间
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);//释放线路
     delay_us(3);
-    if (!wait_end(1)) goto done; /* Wait for sensor response low. */
+    if (!wait_end(1)) goto done; //等待高电平结束
     if (!wait_end(0)) goto done; /* Response low, about 80us. */
     if (!wait_end(1)) goto done; /* Response high, about 80us. */
     for (i = 0; i < 40; ++i) {
         if (!wait_end(0)) goto done;//goto done退出读取
         start = DWT->CYCCNT;//记录高电平的开始时间
         if (!wait_end(1)) goto done;
-        data[i / 8] <<= 1;//左移动
-        if (elapsed_us(start) > 45U)//计算高电平持续时间 
+        data[i / 8] <<= 1;//左移动 放在最低位
+        if (elapsed_us(start) > 45U)//计算高电平持续时间 大于45u为1
           data[i / 8] |= 1U;//拼接二进制数据
     }
-    ok = ((uint8_t)(data[0]+data[1]+data[2]+data[3]) == data[4]);
+    ok = ((uint8_t)(data[0]+data[1]+data[2]+data[3]) == data[4]);//确认数据
 done:
-    __set_PRIMASK(irq);
+    __set_PRIMASK(irq);//恢复原状态
     HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
     return ok;
 }
@@ -267,7 +267,7 @@ void Env_Task(void)//显示温湿度
         line(2, text);
         snprintf(text, sizeof(text), "HUMI: %u %%", (unsigned)data[0]);
         line(4, text);
-        line(6, "READ OK");
+        line(6, "QwQ READ OK");
     } else {
         line(2, "TEMP: -- C");
         line(4, "HUMI: -- %");

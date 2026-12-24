@@ -76,6 +76,8 @@ static uint32_t knob_tick = 0;
 
 uint8_t voice_rx = 0;//接收缓冲变量，串口收到的一个字节先放进这里
 volatile uint8_t voice_cmd = 0;
+uint8_t bt_rx=0;
+volatile uint8_t bt_cmd = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -106,7 +108,7 @@ void Apply(void) {
 uint8_t mode = 0, last = 1, step = 0;
 uint32_t tick = 0;
 
-void Key(void)
+void Key(void)//按键控制灯光
 {
     uint8_t now = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_4);
 
@@ -162,9 +164,7 @@ static uint8_t Dec_To_BCD(uint8_t value)
     return ((value / 10U) << 4) | (value % 10U);
 }
 
-HAL_StatusTypeDef DS3231_SetTime(uint8_t hour,
-                               uint8_t minute,
-                               uint8_t second)
+HAL_StatusTypeDef DS3231_SetTime(uint8_t hour, uint8_t minute, uint8_t second)
 {
     uint8_t data[3];
 
@@ -308,7 +308,7 @@ void TimeAdjustTask(void)
             {
                 if (time_set == 0)//正常显示
                 {
-                    if (rtc_ok=1)//时钟模块读取成功
+                    if (rtc_ok==1)//时钟模块读取成功
                     {
                         edit_hour = rtc_hour;
                         edit_minute = rtc_minute;
@@ -462,7 +462,7 @@ void VoiceTask(void)
     Apply();
    }
     else if (cmd == 0x04)
-    {
+   {
     if (bright > 800)
     {
         bright = 800;
@@ -485,6 +485,110 @@ void VoiceTask(void)
     step = bright / 200;
     Apply();
    }
+
+}
+
+void BluetoothTask(void)
+{
+    uint8_t cmd;
+    uint32_t irq_state;
+
+
+    irq_state=__get_PRIMASK();
+    __disable_irq();
+
+    cmd=bt_cmd;
+    bt_cmd=0;
+
+    __set_PRIMASK(irq_state);
+
+    if(cmd==0x01)
+    {
+        on=1;
+        if(bright==0)
+        {
+            bright=500;
+        }
+        mode=1;
+        Apply();
+    }
+    else if(cmd==0x02)
+    {
+        on=0;
+        mode=0;
+        Apply();
+    }
+    else if(cmd==0x03)
+    {
+        on=1;
+        mode=2;
+        if(bright<200)
+        {
+            bright=200;
+        }
+        else if(bright<400)
+        {
+            bright=400;
+        }
+        else if(bright<600)
+        {
+            bright=600;
+        }
+        else if(bright<800)
+        {
+            bright=800;
+        }
+        else
+           bright=1000;
+        step=bright/200;
+        Apply();
+    }
+    else if(cmd==0x04)
+    {
+        on=1;
+        mode=2;
+        if(bright>800)
+        {
+            bright=800;
+        }
+        else if(bright>600)
+        {
+            bright=600;
+        }
+        else if(bright>400)
+        {
+            bright=400;
+        }
+        else
+            bright=200;
+        step=bright/200;
+        Apply();
+    }
+    else if(cmd==0x05)
+    {
+        on=1;
+        warm=0;
+        if(bright==0)
+        {
+            bright=500;
+        }
+        mode=1;
+        Apply();
+    }
+    else if(cmd==0x06)
+    {
+        on=1;
+        warm=1;
+        if(bright==0)
+        {
+            bright=500;
+        }
+        mode=1;
+        Apply();
+    }
+
+   
+    
 }
 /* USER CODE END 0 */
 
@@ -522,6 +626,7 @@ int main(void)
   MX_ADC1_Init();
   MX_I2C2_Init();
   MX_USART1_UART_Init();
+  MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
 HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2);
@@ -542,6 +647,7 @@ adc_cal_ok =(HAL_ADCEx_Calibration_Start(&hadc1) == HAL_OK); //ADC校准
     }
 }
 HAL_UART_Receive_IT(&huart1, &voice_rx, 1);
+HAL_UART_Receive_IT(&huart2,&bt_rx,1);
   
   /* USER CODE END 2 */
 
@@ -623,6 +729,12 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
         voice_cmd = voice_rx;
 
         HAL_UART_Receive_IT(&huart1, &voice_rx, 1);//准备接收下一个字节
+    }
+    else if(huart->Instance==USART2)
+    {
+        bt_cmd=bt_rx;
+
+        HAL_UART_Receive_IT(&huart2,&bt_rx,1);
     }
 }
 
