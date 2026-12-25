@@ -660,6 +660,7 @@ HAL_UART_Receive_IT(&huart2,&bt_rx,1);
 		Env_Task();
 		TimeAdjustTask();
         VoiceTask();//声控
+        BluetoothTask();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
