@@ -92,10 +92,10 @@ uint16_t bright = 500;
 uint8_t on = 0, warm = 0; 
 
 void Apply(void) {
-    if (!on) {
+    if (on==0) {
         __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 0);
         __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, 0);
-    } else if (warm) {
+    } else if (warm==1) {
         __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 0);
         __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_2, bright);
     } else {
@@ -122,7 +122,7 @@ void Key(void)//按键控制灯光
             if (mode == 0)
             {
                 on = !on;       
-                if (on)
+                if (on==1)
                     mode = 1;
             }
             else if (mode == 1)
@@ -142,8 +142,8 @@ void Key(void)//按键控制灯光
                 }
                 else
                 {
-                    on = 0;     
-                    mode = 0;
+                    on=0;
+                    mode=1;
                 }
             }
 
